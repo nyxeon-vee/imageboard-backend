@@ -1,0 +1,23 @@
+# The circuit condition wired to the combinator:
+# "if average CPU > 70%, raise desired assembler count (up to 5)".
+# Watch it work: kubectl get hpa -w   while you hammer the API.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: imageboard-backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: imageboard-backend
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+# Note: needs metrics-server in the cluster (EKS: install the addon;
+# kind: kubectl apply the metrics-server manifest with --kubelet-insecure-tls).

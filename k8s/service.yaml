@@ -1,0 +1,11 @@
+# The train-stop name. Anything in the cluster reaches the API at
+# http://imageboard-backend:5000 no matter which pods currently exist.
+apiVersion: v1
+kind: Service
+metadata:
+  name: imageboard-backend
+spec:
+  selector: { app: imageboard-backend }
+  ports:
+    - port: 5000
+      targetPort: 5000

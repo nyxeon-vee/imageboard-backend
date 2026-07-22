@@ -1,0 +1,40 @@
+# The constant combinator for the API assemblers:
+# "2 imageboard-backend machines shall exist" — bots keep it true.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: imageboard-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: imageboard-backend }
+  template:
+    metadata:
+      labels: { app: imageboard-backend }
+    spec:
+      containers:
+        - name: api
+          image: imageboard-backend:dev     # local tag; CI/GitOps overrides in prod
+          imagePullPolicy: Never            # kind: use the loaded local image
+          ports:
+            - containerPort: 5000
+          env:
+            - { name: DATABASE_URL,     value: "postgresql://imageboard:imageboard@postgres:5432/imageboard" }
+            - { name: AWS_ENDPOINT_URL, value: "http://localstack:4566" }   # unset in real AWS
+            - { name: S3_PUBLIC_ENDPOINT_URL, value: "http://localhost:4566" }  # where the BROWSER reaches S3; unset in real AWS
+            - { name: AWS_ACCESS_KEY_ID,     value: "test" }
+            - { name: AWS_SECRET_ACCESS_KEY, value: "test" }
+            - { name: AWS_DEFAULT_REGION,    value: "us-east-1" }
+            - { name: S3_BUCKET,        value: "imageboard-images" }
+            - { name: SQS_QUEUE_URL,    value: "http://localstack:4566/000000000000/imageboard-uploads" }
+            - name: SECRET_KEY          # in prod: a k8s Secret, never a literal
+              value: "local-dev-secret"
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits:   { cpu: 250m, memory: 192Mi }
+          readinessProbe:                   # "is this assembler ready for ore?"
+            httpGet: { path: /healthz, port: 5000 }
+            initialDelaySeconds: 3
+          livenessProbe:                    # "is it jammed? if so, rebuild it"
+            httpGet: { path: /healthz, port: 5000 }
+            initialDelaySeconds: 10

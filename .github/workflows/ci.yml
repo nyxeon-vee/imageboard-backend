@@ -1,0 +1,15 @@
+# The backend team's ENTIRE CI config: call the platform's blueprint.
+# Change nyxeon-vee to your GitHub username/org after pushing the repos.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pipeline:
+    uses: nyxeon-vee/imageboard-platform/.github/workflows/build-test-push.yml@main
+    with:
+      service-name: imageboard-backend
+      run-tests: true          # backend has tests -> they gate the image build
+    secrets: inherit
